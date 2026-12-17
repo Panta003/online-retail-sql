@@ -34,26 +34,26 @@ USE OnlineRetail_DW;
 
 --**  Revenue throughout each year
 	
---WITH cte_over_year AS (
+WITH cte_over_year AS (
 
---	SELECT
---		d.Year as 'Year',
---		d.Month as 'MonthNumber',
---		d.MonthName as 'Month',
---		SUM(f.Price * f.Quantity) as 'Total Revenue'
---	FROM FactSales f
---	INNER JOIN DimDate d
---		ON f.DateKey = d.DateKey
---	GROUP BY d.Year, d.Month, d.MonthName
---)
+	SELECT
+		d.Year as 'Year',
+		d.Month as 'MonthNumber',
+		d.MonthName as 'Month',
+		SUM(f.Price * f.Quantity) as 'Total Revenue'
+	FROM FactSales f
+	INNER JOIN DimDate d
+		ON f.DateKey = d.DateKey
+	GROUP BY d.Year, d.Month, d.MonthName
+)
 
---SELECT
---	Year,
---	Month,
---	[Total Revenue],
---	SUM([Total Revenue]) OVER(PARTITION BY Year ORDER BY MonthNumber) as 'Running Total'
---FROM cte_over_year
---ORDER BY Year, MonthNumber
+SELECT
+	Year,
+	Month,
+	[Total Revenue],
+	SUM([Total Revenue]) OVER(PARTITION BY Year ORDER BY MonthNumber) as 'Running Total'
+FROM cte_over_year
+ORDER BY Year, MonthNumber
 
 --**
 

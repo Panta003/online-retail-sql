@@ -87,6 +87,7 @@ USE OnlineRetail_DW
 
 --*Fact: FactSales
 
+-- Inserting data to Fact table
 --SELECT
 --	r.Invoice,
 --	d.DateKey,
