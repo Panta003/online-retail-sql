@@ -61,17 +61,52 @@ USE OnlineRetail_DW;
 
 --** Top 15 best-selling products
 
-SELECT
-	TOP 15
-	p.ProductName,
-	SUM(f.Quantity * f.Price) as 'TotalSales'
-FROM FactSales f
-INNER JOIN DimProduct p
-	ON f.ProductKey = p.ProductKey
-GROUP BY p.ProductName
-ORDER BY TotalSales DESC
+--SELECT
+--	TOP 15
+--	p.ProductName,
+--	SUM(f.Quantity * f.Price) as 'TotalSales'
+--FROM FactSales f
+--INNER JOIN DimProduct p
+--	ON f.ProductKey = p.ProductKey
+--GROUP BY p.ProductName
+--ORDER BY TotalSales DESC
 
 --**
 ------------------------------------------
 
+--** Top 3 products in each country
 
+
+
+SELECT
+	top3.CountryName,
+	top3.ProductName,
+	top3.TotalSales,
+	top3.rn_top3
+FROM (
+	SELECT
+		countr_sales.CountryName,
+		countr_sales.ProductName,
+		countr_sales.TotalSales,
+		ROW_NUMBER() OVER(PARTITION BY countr_sales.CountryName, countr_sales.ProductName
+						  ORDER BY countr_sales.TotalSales DESC
+						  ) as 'rn_top3'
+	FROM (
+		SELECT
+			c.CountryName,
+			p.ProductName,
+			SUM(f.Price * f.Quantity) as 'TotalSales'
+		FROM FactSales f
+		INNER JOIN DimCountry c
+			ON f.CountryKey = c.CountryKey
+		INNER JOIN DimProduct p
+			ON f.CountryKey = p.ProductKey
+		GROUP BY c.CountryName, p.ProductName
+	) as countr_sales
+) as top3
+WHERE top3.rn_top3 < 3
+
+
+
+--**
+------------------------------------------
