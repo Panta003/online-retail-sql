@@ -76,8 +76,6 @@ USE OnlineRetail_DW;
 
 --** Top 3 products in each country
 
-
-
 SELECT
 	top3.CountryName,
 	top3.ProductName,
@@ -85,11 +83,11 @@ SELECT
 	top3.rn_top3
 FROM (
 	SELECT
-		countr_sales.CountryName,
-		countr_sales.ProductName,
-		countr_sales.TotalSales,
-		ROW_NUMBER() OVER(PARTITION BY countr_sales.CountryName, countr_sales.ProductName
-						  ORDER BY countr_sales.TotalSales DESC
+		sales.CountryName,
+		sales.ProductName,
+		sales.TotalSales,
+		ROW_NUMBER() OVER(PARTITION BY sales.CountryName, sales.ProductName
+						  ORDER BY sales.TotalSales DESC
 						  ) as 'rn_top3'
 	FROM (
 		SELECT
@@ -100,13 +98,12 @@ FROM (
 		INNER JOIN DimCountry c
 			ON f.CountryKey = c.CountryKey
 		INNER JOIN DimProduct p
-			ON f.CountryKey = p.ProductKey
+			ON f.ProductKey = p.ProductKey
 		GROUP BY c.CountryName, p.ProductName
-	) as countr_sales
+	) as sales
 ) as top3
-WHERE top3.rn_top3 < 3
-
-
+WHERE top3.rn_top3 <= 3
+ORDER BY top3.CountryName 
 
 --**
 ------------------------------------------
