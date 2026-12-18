@@ -86,7 +86,7 @@ FROM (
 		sales.CountryName,
 		sales.ProductName,
 		sales.TotalSales,
-		ROW_NUMBER() OVER(PARTITION BY sales.CountryName, sales.ProductName
+		ROW_NUMBER() OVER(PARTITION BY sales.CountryName
 						  ORDER BY sales.TotalSales DESC
 						  ) as 'rn_top3'
 	FROM (
