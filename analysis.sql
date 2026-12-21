@@ -1,4 +1,4 @@
-USE OnlineRetail_DW;
+﻿USE OnlineRetail_DW;
 
 --*********
 
@@ -76,34 +76,89 @@ USE OnlineRetail_DW;
 
 --** Top 3 products in each country
 
-SELECT
-	top3.CountryName,
-	top3.ProductName,
-	top3.TotalSales,
-	top3.rn_top3
-FROM (
-	SELECT
-		sales.CountryName,
-		sales.ProductName,
-		sales.TotalSales,
-		ROW_NUMBER() OVER(PARTITION BY sales.CountryName
-						  ORDER BY sales.TotalSales DESC
-						  ) as 'rn_top3'
-	FROM (
-		SELECT
-			c.CountryName,
-			p.ProductName,
-			SUM(f.Price * f.Quantity) as 'TotalSales'
-		FROM FactSales f
-		INNER JOIN DimCountry c
-			ON f.CountryKey = c.CountryKey
-		INNER JOIN DimProduct p
-			ON f.ProductKey = p.ProductKey
-		GROUP BY c.CountryName, p.ProductName
-	) as sales
-) as top3
-WHERE top3.rn_top3 <= 3
-ORDER BY top3.CountryName 
+--SELECT
+--	top3.CountryName,
+--	top3.ProductName,
+--	top3.TotalSales,
+--	top3.rn_top3
+--FROM (
+--	SELECT
+--		sales.CountryName,
+--		sales.ProductName,
+--		sales.TotalSales,
+--		ROW_NUMBER() OVER(PARTITION BY sales.CountryName
+--						  ORDER BY sales.TotalSales DESC
+--						  ) as 'rn_top3'
+--	FROM (
+--		SELECT
+--			c.CountryName,
+--			p.ProductName,
+--			SUM(f.Price * f.Quantity) as 'TotalSales'
+--		FROM FactSales f
+--		INNER JOIN DimCountry c
+--			ON f.CountryKey = c.CountryKey
+--		INNER JOIN DimProduct p
+--			ON f.ProductKey = p.ProductKey
+--		GROUP BY c.CountryName, p.ProductName
+--	) as sales
+--) as top3
+--WHERE top3.rn_top3 <= 3
+--ORDER BY top3.CountryName 
 
 --**
 ------------------------------------------
+
+--Pareto analiza kupaca: koliko procenata kupaca daje 80% prihoda. 
+--Tehnika: kupce poređaš po prihodu, pa kumulativni udeo preko window funkcije. Isključi redove bez CustomerID
+
+--**
+
+DECLARE @TotalSales DECIMAL(20, 2);
+
+SELECT
+	@TotalSales = SUM(Quantity * Price)
+FROM FactSales
+WHERE IsCancelled = 0 AND CustomerID IS NOT NULL;
+
+WITH cte_customer AS (
+
+	SELECT
+		CustomerID,
+		SUM(Price * Quantity) as 'Income'
+	FROM FactSales
+	WHERE CustomerID IS NOT NULL 
+		AND IsCancelled = 0
+	GROUP BY CustomerID 
+),
+cte_sales AS (
+	SELECT
+		CustomerID,
+		Income,
+		@TotalSales as 'TotalSales'
+	FROM cte_customer
+)
+
+SELECT
+	CustomerID,
+	Income,
+	TotalSales,
+	CAST(Income * 100.00 / TotalSales as DECIMAL(6, 2)) as 'Procenat' 
+FROM cte_sales
+ORDER BY Income DESC
+
+
+	
+
+--(-1328.12)
+
+--SELECT
+--	SUM(Quantity * Price)
+--FROM FactSales
+--WHERE CustomerID = 13256 AND IsCancelled = 0
+
+--**
+------------------------------------------
+
+
+
+
