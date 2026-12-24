@@ -113,41 +113,39 @@
 
 --**
 
-DECLARE @TotalSales DECIMAL(20, 2);
-
-SELECT
-	@TotalSales = SUM(Quantity * Price)
-FROM FactSales
-WHERE IsCancelled = 0 AND CustomerID IS NOT NULL;
-
 WITH cte_customer AS (
-
+	
 	SELECT
 		CustomerID,
 		SUM(Price * Quantity) as 'Income'
 	FROM FactSales
 	WHERE CustomerID IS NOT NULL 
 		AND IsCancelled = 0
-	GROUP BY CustomerID 
+	GROUP BY CustomerID
 ),
-cte_sales AS (
+cte_cumulative AS (
+
 	SELECT
 		CustomerID,
 		Income,
-		@TotalSales as 'TotalSales'
+		ROW_NUMBER() OVER (ORDER BY Income DESC, CustomerID) AS 'CustomerRank',
+		COUNT(*) OVER() as 'TotalCustomers',
+		SUM(Income) OVER (
+			ORDER BY Income DESC, CustomerID
+		) * 100 / SUM(Income) OVER () as 'Cumulative_%'
 	FROM cte_customer
-)
+)	
 
 SELECT
-	CustomerID,
-	Income,
-	TotalSales,
-	CAST(Income * 100.00 / TotalSales as DECIMAL(6, 2)) as 'Procenat' 
-FROM cte_sales
-ORDER BY Income DESC
+	TOP 1
+	CustomerRank,
+	TotalCustomers,
+	ROUND([Cumulative_%], 2) as 'CumulativePercentage'
+FROM cte_cumulative
+WHERE [Cumulative_%] >= 80
+ORDER BY CustomerRank
 
 
-	
 
 --(-1328.12)
 
